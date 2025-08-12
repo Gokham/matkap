@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Matkap Taşdelen'a Sürpriz 🎉</title>
+<style>
+  :root{--bg:#0f172a;--card:#0b1220;--accent:#ff8a00}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;color:#eef2ff;background:linear-gradient(180deg,#071029 0%, #0f172a 100%);overflow:hidden}
+  .center{height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;padding:24px;box-sizing:border-box}
+  .card{background:rgba(255,255,255,0.03);padding:28px;border-radius:14px;box-shadow:0 10px 30px rgba(2,6,23,0.6);text-align:center;max-width:900px;width:100%}
+  h1{margin:0;font-size:28px;letter-spacing:0.5px}
+  p.lead{margin:6px 0 18px;opacity:0.9}
+  .btn{background:linear-gradient(90deg,var(--accent),#ff5ea2);border:0;padding:12px 20px;border-radius:10px;color:#07203a;font-weight:700;cursor:pointer;font-size:16px;box-shadow:0 8px 20px rgba(255,140,0,0.18)}
+  .btn:active{transform:translateY(1px)}
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:40;pointer-events:none}
+  .gorilla{
+    font-size:140px;
+    transform-origin:center;
+    animation:idle 1800ms ease-in-out infinite;
+    filter:drop-shadow(0 18px 30px rgba(0,0,0,0.6));
+    pointer-events:auto;
+  }
+  @keyframes idle{0%{transform:translateY(0)}50%{transform:translateY(-8px) rotate(-3deg)}100%{transform:translateY(0)}}
+  .hidden{display:none}
+  .confetti-canvas{position:fixed; inset:0; z-index:30; pointer-events:none}
+  .overlay{
+    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:20;background:linear-gradient(180deg, rgba(2,6,23,0.35), rgba(2,6,23,0.75))
+  }
+  .message{
+    background:rgba(255,255,255,0.03);padding:18px;border-radius:12px;backdrop-filter: blur(4px);max-width:750px;margin:0 20px
+  }
+  .balloon{position:fixed;bottom:-120px;font-size:44px;opacity:0.95;transform-origin:center;z-index:35}
+  .small{font-size:18px;opacity:0.8}
+  footer{position:fixed;left:12px;bottom:8px;color:#8892b0;font-size:12px;opacity:0.8}
+  /* responsive */
+  @media(max-width:520px){.gorilla{font-size:96px} .card{padding:18px} h1{font-size:20px}}
+</style>
+</head>
+<body>
+  <div class="center">
+    <div class="card" id="card">
+      <h1>Matkap Taşdelen için SÜRPRİZ 🎉</h1>
+      <p class="lead">Tam bir komedi patlaması hazırlandı — 96'lı goril, matkap lakaplı kral için. Hazır mısın?</p>
+      <button id="startBtn" class="btn">Tıkla — Sürprizi Gör!</button>
+      <p class="small">Not: Eğer ses çıkmazsa tarayıcı izin istemiş olabilir, ekranda bir kez tıklaman yeterli.</p>
+    </div>
+  </div>
+
+  <!-- Sahne: goril, mesaj, GIF alanı -->
+  <div id="stage" class="hidden">
+    <div id="mainMsg" class="message">
+      <div style="font-size:20px;font-weight:800">🎯 HEDEF: <span id="namePlace">Matkap Taşdelen</span></div>
+      <div style="margin-top:12px;font-size:18px">Kalk, şapkanı tak, çünkü bugün delme günü! 🦍🔩</div>
+      <div style="margin-top:14px;font-size:16px;opacity:0.95">Hazır ol; önce korna, sonra konfeti, sonra komik slaytlar!</div>
+    </div>
+    <div style="text-align:center;margin-top:18px;">
+      <div id="gorilla" class="gorilla">🦍</div>
+    </div>
+  </div>
+
+  <canvas id="confetti" class="confetti-canvas"></canvas>
+
+  <footer>— Hazırlandı: Sürpriz Doğum Günü | 96'lı Matkap için</footer>
+
+<script>
+/* ---------- Basit confetti (no libs) ---------- */
+const canvas = document.getElementById('confetti');
+const ctx = canvas.getContext('2d');
+let W = canvas.width = innerWidth;
+let H = canvas.height = innerHeight;
+addEventListener('resize',()=>{W=canvas.width=innerWidth;H=canvas.height=innerHeight});
+function rand(min,max){return Math.random()*(max-min)+min}
+class Confetti {
+  constructor(){
+    this.x = rand(0,W);
+    this.y = rand(-H,0);
+    this.size = rand(6,14);
+    this.speed = rand(2,7);
+    this.angle = rand(0,360);
+    this.color = `hsl(${rand(0,360)},85%,60%)`;
+    this.tilt = rand(-10,10);
+  }
+  update(){
+    this.y += this.speed;
+    this.x += Math.sin(this.y/20) * 2;
+    this.tilt += 0.1;
+    if(this.y>H+50){ this.y = rand(-200, -50); this.x = rand(0,W) }
+  }
+  draw(){
+    ctx.save();
+    ctx.translate(this.x,this.y);
+    ctx.rotate(this.tilt*Math.PI/180);
+    ctx.fillStyle = this.color;
+    ctx.fillRect(-this.size/2, -this.size/2, this.size, this.size*0.6);
+    ctx.restore();
+  }
+}
+let confs = [];
+function spawnConfetti(n=120){confs = []; for(let i=0;i<n;i++) confs.push(new Confetti())}
+let confettiRunning=false;
+function confettiLoop(){
+  if(!confettiRunning) return;
+  ctx.clearRect(0,0,W,H);
+  for(let c of confs){ c.update(); c.draw() }
+  requestAnimationFrame(confettiLoop);
+}
+
+/* ---------- Balloons (emoji) ---------- */
+function createBalloon(emoji,xDelay){
+  const b = document.createElement('div');
+  b.className='balloon';
+  b.style.left = (rand(8,82))+'%';
+  b.style.fontSize = (rand(36,66))+'px';
+  b.innerText = emoji;
+  document.body.appendChild(b);
+  // rise
+  const start = Date.now()+xDelay;
+  function tick(){
+    const t=(Date.now()-start)/12;
+    b.style.bottom = (-120 + t)+'px';
+    b.style.transform = `rotate(${Math.sin(t/40)*20}deg)`;
+    if((parseFloat(b.style.bottom) || 0) > H+200){ b.remove(); return; }
+    requestAnimationFrame(tick);
+  }
+  tick();
+}
+
+/* ---------- Main action ---------- */
+const startBtn = document.getElementById('startBtn');
+const stage = document.getElementById('stage');
+const card = document.getElementById('card');
+const gor = document.getElementById('gorilla');
+const namePlace = document.getElementById('namePlace');
+
+startBtn.addEventListener('click',startShow);
+stage.addEventListener('click', ()=>{ /* ekstra tıklama ile yeniden konfeti */ spawnConfetti(160); confettiRunning=true; confettiLoop(); setTimeout(()=>confettiRunning=false,4200) });
+
+function startShow(){
+  // personalize: (dilersen burayı dinamik yap)
+  const nick = 'Matkap';
+  const surname = 'Taşdelen';
+  namePlace.innerText = `${nick} ${surname}`;
+
+  // 1) sahneyi göster
+  card.style.display='none';
+  stage.classList.remove('hidden');
+  stage.style.pointerEvents='auto';
+
+  // 2) hafif drum-roll -> speechSynthesis intro then celebrate
+  speak(`Hazır ol! Matkap Taşdelen için sürpriz başlıyor!`,{rate:0.95, pitch:1});
+  setTimeout(()=>{
+    // goril "gösterisi"
+    gor.classList.add('boom');
+    gor.style.animation = 'tremble 80ms linear infinite';
+    // animate gorilla: hızlı büyü-küçül
+    gor.animate([
+      { transform: 'scale(1) translateY(0)'},
+      { transform: 'scale(1.18) translateY(-18px) rotate(-6deg)'},
+      { transform: 'scale(1) translateY(0)'}
+    ], { duration:700, iterations:3 })
+  },1400);
+
+  // 3) sonra büyük anons ve konfeti/balloons
+  setTimeout(()=>{
+    speak(`Doğum günün kutlu olsun Matkap Taşdelen! 96'lı goril kral seni selamlıyor! Hep böyle del, hep böyle güçlü!`, {rate:0.95, pitch:1.2});
+    spawnConfetti(160); confettiRunning=true; confettiLoop();
+    // balonlar
+    const emojis = ['🎈','🎈','🎉','🍻','🎂','💥','🦍','🔩','🤣'];
+    for(let i=0;i<16;i++){ setTimeout(()=>createBalloon(emojis[i%emojis.length], i*120), i*80) }
+    // büyük komik yazı
+    showBigToast("🎉 MATKAP TAŞDELEN — 96'LI GORİL KRAL 🎉");
+  },3000);
+
+  // 4) komik slayt: kısa değişen mesajlar
+  const slides = [
+    "Delme gücü: %100",
+    "Kahramanlık: Sokak onaylı",
+    "Espiri seviyesi: Bol delici",
+    "Sigorta: Yok ama moral var!",
+    "Bugün pastayı matkapla dilimle (şaka şaka 😅)"
+  ];
+  let idx=0;
+  const slideInterval = setInterval(()=>{
+    showBigToast(slides[idx%slides.length]);
+    idx++;
+    if(idx>6) clearInterval(slideInterval);
+  },2600);
+
+  // 5) ekstra: after 12s auto-hide confetti
+  setTimeout(()=>{ confettiRunning=false; ctx.clearRect(0,0,W,H) },12000);
+}
+
+/* small helper to present big center text */
+function showBigToast(txt){
+  let el = document.createElement('div');
+  el.style.position='fixed';
+  el.style.left='50%';
+  el.style.top='14%';
+  el.style.transform='translateX(-50%)';
+  el.style.background='linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))';
+  el.style.padding='12px 18px';
+  el.style.borderRadius='12px';
+  el.style.fontSize='20px';
+  el.style.backdropFilter='blur(3px)';
+  el.style.zIndex='50';
+  el.style.color='#fff';
+  el.innerText = txt;
+  document.body.appendChild(el);
+  el.animate([{opacity:0, transform:'translateY(-8px)'},{opacity:1, transform:'translateY(0)'}],{duration:320,fill:'forwards'});
+  setTimeout(()=>{ el.animate([{opacity:1, transform:'translateY(0)'},{opacity:0, transform:'translateY(-10px)'}],{duration:320,fill:'forwards'}).onfinish = ()=> el.remove() },2300);
+}
+
+/* speech synthesis helper */
+function speak(text, opts={}){
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'tr-TR';
+  if(opts.rate) utter.rate = opts.rate;
+  if(opts.pitch) utter.pitch = opts.pitch;
+  speechSynthesis.cancel(); // reset previous
+  // many browsers require a user gesture (click) before speech works — we are invoked on click so ok
+  speechSynthesis.speak(utter);
+}
+
+/* Optional: keyboard easter egg */
+addEventListener('keydown',(e)=>{
+  if(e.key === 'm' || e.key === 'M'){
+    showBigToast("🔧 Matkap modu aktifleştirildi! DEL!") ;
+    speak("Matkap modu aktif! Hadi del!", {rate:1.05, pitch:1.25});
+    spawnConfetti(120); confettiRunning=true; confettiLoop();
+  }
+});
+</script>
+</body>
+</html>
